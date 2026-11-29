@@ -31,7 +31,6 @@ Deliver an automated, serverless hourly data pipeline on AWS that integrates liv
 ---
 
 ## 3. Pipeline Architecture & Cost Analysis
-```
 
 ### Data Sources Integrated (3 Live APIs)
 1. **MOL Bubi GBFS Feed (`[https://gbfs.urbansharing.com/molbubi.hu/gbfs.json](https://gbfs.urbansharing.com/molbubi.hu/gbfs.json)`):** Auto-discovers and fetches live `station_information` (coordinates, dock capacity) and `station_status` (available bikes, available docks, renting status) across 700 stations.
