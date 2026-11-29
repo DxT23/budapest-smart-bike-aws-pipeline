@@ -31,9 +31,32 @@ Deliver an automated, serverless hourly data pipeline on AWS that integrates liv
 ---
 
 ## 3. Pipeline Architecture & Cost Analysis
+### 4-Stage Serverless Medallion Architecture
+
+```text
+[1. MOL Bubi GBFS API]  ──┐
+[2. Open-Meteo API]     ──┼──► [EventBridge (rate: 1 hr)] ──► [AWS Lambda (Python 3.12)]
+[3. Nager.Date HU API]  ──┘                                           │
+                                                                      ▼
+                                                      [Amazon S3: Raw Zone (Bronze)]
+                                                      /raw/<source>/year=/month=/day=/hour=
+                                                                      │
+                                                                      ▼
+                                                    [AWS Glue 6.0 ETL (PySpark 4.1)]
+                                                     • Schema validation & quarantine (/errors/)
+                                                     • Join Bikes + Weather + HU Holidays
+                                                     • Derive utilization_rate & day_type
+                                                                      │
+                                                                      ▼
+                                                   [Amazon S3: Curated Zone (Silver/Gold)]
+                                                   Snappy-compressed Parquet (/year=/month=/day=/)
+                                                                      │
+                                                                      ▼
+                                                [Glue Data Catalog] + [Amazon Athena SQL]
+```
 
 ### Data Sources Integrated (3 Live APIs)
-1. **MOL Bubi GBFS Feed (`[https://gbfs.urbansharing.com/molbubi.hu/gbfs.json](https://gbfs.urbansharing.com/molbubi.hu/gbfs.json)`):** Auto-discovers and fetches live `station_information` (coordinates, dock capacity) and `station_status` (available bikes, available docks, renting status) across 700 stations.
+1. **MOL Bubi GBFS Feed (`https://gbfs.urbansharing.com/molbubi.hu/gbfs.json`):** Auto-discovers and fetches live `station_information` (coordinates, dock capacity) and `station_status` (available bikes, available docks, renting status) across 700 stations.
 2. **Open-Meteo Weather API (`api.open-meteo.com`):** Fetches real-time meteorological telemetry for Budapest (`47.4979° N, 19.0402° E`), including temperature (`°C`), apparent temperature, humidity, precipitation, rain (`mm`), and wind speed.
 3. **Nager.Date Public Holidays API (`date.nager.at/api/v3/PublicHolidays/{year}/HU`):** Dynamically parameterized at runtime with the current UTC year so it automatically tracks fixed and movable Hungarian public holidays (e.g., Easter Monday, Whit Monday) year after year without hardcoded dates.
 
